@@ -1,0 +1,41 @@
+---
+import { socials } from '../site.config';
+import Icon from './Icon.astro';
+---
+
+<nav class="socials" aria-label="Social media links">
+  {
+    socials.map((s) => (
+      <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label}>
+        <Icon name={s.icon} size={22} />
+      </a>
+    ))
+  }
+</nav>
+
+<style>
+  .socials {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  .socials a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--text-muted);
+    transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+
+  .socials a:hover {
+    color: var(--accent);
+    background: rgba(255, 255, 255, 0.07);
+    transform: translateY(-2px);
+  }
+</style>

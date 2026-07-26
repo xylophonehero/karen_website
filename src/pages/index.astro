@@ -1,0 +1,39 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ProfileHeader from '../components/ProfileHeader.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import LinkButtons from '../components/LinkButtons.astro';
+import MailingListSignup from '../components/MailingListSignup.astro';
+import ChapterPreview from '../components/ChapterPreview.astro';
+import BuildTogether from '../components/BuildTogether.astro';
+import { profile } from '../site.config';
+---
+
+<Layout>
+  <ProfileHeader />
+  <SocialLinks />
+  <LinkButtons />
+  <MailingListSignup />
+  <ChapterPreview />
+  <BuildTogether />
+
+  <footer class="footer">
+    <p>
+      © {new Date().getFullYear()} {profile.name} · formerly
+      <span class="old-domain">cruiseshipkaren.com</span>
+    </p>
+  </footer>
+</Layout>
+
+<style>
+  .footer {
+    margin-top: 4rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  .old-domain {
+    color: var(--sea);
+  }
+</style>

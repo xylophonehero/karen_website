@@ -1,0 +1,85 @@
+---
+import { profile, site } from '../site.config';
+import Icon from './Icon.astro';
+---
+
+<header class="profile">
+  <img class="avatar" src={profile.avatar} alt={`Photo of ${profile.name}`} width="112" height="112" />
+  <h1 class="name">{profile.name}</h1>
+  <p class="handle">{profile.handle} · {profile.location}</p>
+  <p class="bio">{profile.bio}</p>
+
+  <button
+    class="btn btn-ghost share-page"
+    type="button"
+    data-share-title={site.title}
+    data-share-text={site.description}
+  >
+    <Icon name="share" size={16} />
+    <span class="share-label">Share this page</span>
+  </button>
+</header>
+
+<style>
+  .profile {
+    text-align: center;
+  }
+
+  .avatar {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+
+  .name {
+    font-size: 2rem;
+    margin-top: 1rem;
+  }
+
+  .handle {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin: 0.25rem 0 0;
+  }
+
+  .bio {
+    color: var(--text-muted);
+    max-width: 44ch;
+    margin: 0.75rem auto 1.25rem;
+  }
+
+  .share-page {
+    font-size: 0.9rem;
+    padding: 0.5rem 1.1rem;
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>('.share-page');
+  btn?.addEventListener('click', async () => {
+    const data = {
+      title: btn.dataset.shareTitle,
+      text: btn.dataset.shareText,
+      url: window.location.href,
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch {
+        /* user cancelled — fall through to copy */
+      }
+    }
+    await navigator.clipboard.writeText(window.location.href);
+    const label = btn.querySelector('.share-label');
+    if (label) {
+      const original = label.textContent;
+      label.textContent = 'Link copied!';
+      setTimeout(() => (label.textContent = original), 2000);
+    }
+  });
+</script>

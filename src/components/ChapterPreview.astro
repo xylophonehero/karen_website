@@ -1,0 +1,61 @@
+---
+import { chapterPreview } from '../site.config';
+---
+
+<section id="chapter-preview" aria-labelledby="chapter-preview-heading">
+  <h2 class="section-heading" id="chapter-preview-heading">{chapterPreview.heading}</h2>
+  <article class="card chapter">
+    <h3 class="chapter-title">{chapterPreview.chapterTitle}</h3>
+    {chapterPreview.excerpt.map((para) => <p class="chapter-para">{para}</p>)}
+    <div class="chapter-fade" aria-hidden="true"></div>
+    <div class="chapter-cta">
+      <p>{chapterPreview.cta.text}</p>
+      <a class="btn btn-primary" href={chapterPreview.cta.href}>{chapterPreview.cta.buttonText}</a>
+    </div>
+  </article>
+</section>
+
+<style>
+  .chapter {
+    position: relative;
+    padding: 1.75rem 1.6rem 1.6rem;
+    overflow: hidden;
+  }
+
+  .chapter-title {
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+
+  .chapter-para {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    line-height: 1.75;
+    color: var(--text);
+    margin: 0 0 1rem;
+  }
+
+  .chapter-para:first-letter {
+    font-size: 1.3em;
+  }
+
+  .chapter-fade {
+    position: relative;
+    height: 70px;
+    margin-top: -80px;
+    background: linear-gradient(180deg, transparent, #162235 90%);
+    pointer-events: none;
+  }
+
+  .chapter-cta {
+    text-align: center;
+    padding-top: 0.25rem;
+  }
+
+  .chapter-cta p {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin: 0 0 0.9rem;
+  }
+</style>

@@ -1,0 +1,110 @@
+---
+import { mailingList } from '../site.config';
+---
+
+<section id="mailing-list" aria-labelledby="mailing-list-heading">
+  <div class="card signup-card">
+    <h2 class="section-heading" id="mailing-list-heading">{mailingList.heading}</h2>
+    <p class="section-blurb">{mailingList.blurb}</p>
+
+    <form
+      class="signup-form"
+      method="post"
+      action={mailingList.action || undefined}
+      data-action={mailingList.action}
+      data-fallback-email={mailingList.fallbackEmail}
+      data-success={mailingList.successMessage}
+    >
+      <label class="visually-hidden" for="signup-email">Email address</label>
+      <input
+        id="signup-email"
+        type="email"
+        name={mailingList.emailFieldName}
+        placeholder="you@example.com"
+        required
+        autocomplete="email"
+      />
+      <button class="btn btn-primary" type="submit">{mailingList.buttonText}</button>
+    </form>
+    <p class="form-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<style>
+  .signup-card {
+    padding: 1.75rem 1.5rem;
+    text-align: center;
+  }
+
+  .signup-form {
+    display: flex;
+    gap: 0.6rem;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+
+  .signup-form input {
+    flex: 1;
+  }
+
+  .signup-form .btn {
+    white-space: nowrap;
+  }
+
+  .form-status {
+    min-height: 1.4em;
+    margin: 0.75rem 0 0;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .form-status.error {
+    color: #ff9d9d;
+  }
+
+  @media (max-width: 480px) {
+    .signup-form {
+      flex-direction: column;
+    }
+  }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('.signup-form');
+  const status = document.querySelector<HTMLParagraphElement>('.form-status');
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!status) return;
+    const email = (form.querySelector('input[type="email"]') as HTMLInputElement).value;
+    const action = form.dataset.action;
+
+    // No provider configured yet → fall back to an email draft so no
+    // signup is ever lost.
+    if (!action) {
+      const to = form.dataset.fallbackEmail;
+      const subject = encodeURIComponent('Add me to the book mailing list');
+      const body = encodeURIComponent(`Please add ${email} to the mailing list for the book.`);
+      window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
+      status.textContent = 'Opening your email app to finish signing up…';
+      return;
+    }
+
+    status.classList.remove('error');
+    status.textContent = 'Signing you up…';
+    try {
+      const res = await fetch(action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      status.textContent = form.dataset.success ?? 'You are on the list!';
+      form.reset();
+    } catch {
+      // Some providers (e.g. Mailchimp embeds) block cross-origin fetch —
+      // submit the form the classic way instead.
+      form.submit();
+    }
+  });
+</script>

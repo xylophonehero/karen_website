@@ -1,0 +1,232 @@
+---
+import { buildTogether } from '../site.config';
+import Icon from './Icon.astro';
+---
+
+<section
+  id="build-together"
+  aria-labelledby="build-together-heading"
+  data-endpoint={buildTogether.endpoint}
+  data-fallback-email={buildTogether.fallbackEmail}
+>
+  <h2 class="section-heading" id="build-together-heading">{buildTogether.heading}</h2>
+  <p class="section-blurb">{buildTogether.blurb}</p>
+
+  <div class="features">
+    {
+      buildTogether.features.map((f) => (
+        <div class="card feature" data-feature-id={f.id}>
+          <span class="feature-emoji" aria-hidden="true">{f.emoji}</span>
+          <div class="feature-body">
+            <h3 class="feature-title">{f.title}</h3>
+            <p class="feature-desc">{f.description}</p>
+          </div>
+          <button class="btn btn-ghost vote-btn" type="button">
+            <span class="vote-default">Vote</span>
+            <span class="vote-done" hidden>
+              <Icon name="check" size={15} /> Voted
+            </span>
+          </button>
+        </div>
+      ))
+    }
+  </div>
+
+  <form class="card suggestion-form">
+    <h3 class="suggestion-heading">Got a different idea?</h3>
+    <label class="visually-hidden" for="suggestion-text">Your suggestion</label>
+    <textarea
+      id="suggestion-text"
+      name="text"
+      rows="3"
+      placeholder="What would make this site more useful to you? Anything goes — port guides for a specific route, audio chapters, crew Q&As…"
+      required
+    ></textarea>
+    <label class="visually-hidden" for="suggestion-email">Your email (optional)</label>
+    <input
+      id="suggestion-email"
+      type="email"
+      name="email"
+      placeholder="Your email (optional — so I can tell you when it's built)"
+      autocomplete="email"
+    />
+    <button class="btn btn-primary" type="submit">Send suggestion</button>
+    <p class="suggestion-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+
+<style>
+  .features {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .feature {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .feature-emoji {
+    font-size: 1.6rem;
+    flex-shrink: 0;
+  }
+
+  .feature-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .feature-title {
+    font-size: 1.05rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+  }
+
+  .feature-desc {
+    margin: 0.15rem 0 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+
+  .vote-btn {
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    padding: 0.45rem 1rem;
+  }
+
+  .feature.voted .vote-btn {
+    background: rgba(245, 196, 105, 0.15);
+    border-color: rgba(245, 196, 105, 0.5);
+    color: var(--accent);
+  }
+
+  .vote-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .suggestion-form {
+    margin-top: 1.25rem;
+    padding: 1.4rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .suggestion-heading {
+    font-size: 1.15rem;
+    margin: 0;
+  }
+
+  .suggestion-form .btn {
+    align-self: flex-start;
+  }
+
+  .suggestion-status {
+    min-height: 1.2em;
+    margin: 0;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .suggestion-status.error {
+    color: #ff9d9d;
+  }
+
+  @media (max-width: 520px) {
+    .feature {
+      flex-wrap: wrap;
+    }
+    .feature-body {
+      flex-basis: calc(100% - 2.6rem);
+    }
+    .vote-btn {
+      margin-left: auto;
+    }
+  }
+</style>
+
+<script>
+  const section = document.getElementById('build-together')!;
+  const endpoint = section.dataset.endpoint;
+  const fallbackEmail = section.dataset.fallbackEmail;
+  const STORAGE_KEY = 'ckw-feature-votes';
+
+  const getVotes = (): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const send = (payload: Record<string, string>) => {
+    if (!endpoint) return Promise.resolve(null);
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ...payload, page: window.location.href }),
+    });
+  };
+
+  // ── Feature votes ────────────────────────────────────────────────
+  const markVoted = (feature: Element) => {
+    feature.classList.add('voted');
+    const btn = feature.querySelector<HTMLButtonElement>('.vote-btn')!;
+    btn.disabled = true;
+    btn.querySelector<HTMLElement>('.vote-default')!.hidden = true;
+    btn.querySelector<HTMLElement>('.vote-done')!.hidden = false;
+  };
+
+  const voted = getVotes();
+  section.querySelectorAll<HTMLElement>('.feature').forEach((feature) => {
+    const id = feature.dataset.featureId!;
+    if (voted.includes(id)) markVoted(feature);
+
+    feature.querySelector('.vote-btn')?.addEventListener('click', () => {
+      const current = getVotes();
+      if (current.includes(id)) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...current, id]));
+      markVoted(feature);
+      send({ type: 'vote', feature: id })?.catch(() => {
+        /* vote is still recorded locally; never bother the visitor */
+      });
+    });
+  });
+
+  // ── Open suggestions ─────────────────────────────────────────────
+  const form = section.querySelector<HTMLFormElement>('.suggestion-form')!;
+  const status = form.querySelector<HTMLParagraphElement>('.suggestion-status')!;
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const text = (form.querySelector('#suggestion-text') as HTMLTextAreaElement).value.trim();
+    const email = (form.querySelector('#suggestion-email') as HTMLInputElement).value.trim();
+    if (!text) return;
+
+    if (!endpoint) {
+      const subject = encodeURIComponent('Website suggestion');
+      const body = encodeURIComponent(`${text}\n\nFrom: ${email || 'anonymous'}`);
+      window.location.href = `mailto:${fallbackEmail}?subject=${subject}&body=${body}`;
+      status.textContent = 'Opening your email app to send it…';
+      return;
+    }
+
+    status.classList.remove('error');
+    status.textContent = 'Sending…';
+    try {
+      const res = await send({ type: 'suggestion', text, email });
+      if (res && !res.ok) throw new Error(`HTTP ${res.status}`);
+      status.textContent = 'Got it — thank you! 💛';
+      form.reset();
+    } catch {
+      status.classList.add('error');
+      status.textContent = 'Hmm, that didn’t send. Please try again in a moment.';
+    }
+  });
+</script>
